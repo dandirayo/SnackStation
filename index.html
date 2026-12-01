@@ -218,6 +218,58 @@
     80%{opacity:1;}
     100%{transform:translate(var(--tx, 0px), var(--ty, 0px)) rotate(var(--rot, 360deg)) scale(0.5);opacity:0;}
   }
+
+  /* ---------- Ultraman Plus (+) Light Burst FX ---------- */
+  .item.ultra-charge{
+    animation:ultraCardCharge 0.42s ease-out;
+  }
+  @keyframes ultraCardCharge{
+    0%{box-shadow:4px 4px 0 var(--ink), 0 0 0 0 rgba(0,229,255,0.9);background:#E6FCFF;}
+    45%{box-shadow:4px 4px 0 #00B4D8, 0 0 18px 4px rgba(0,229,255,0.65);background:#FFFDF6;}
+    100%{box-shadow:4px 4px 0 var(--ink), 0 0 0 0 rgba(0,229,255,0);background:var(--cream);}
+  }
+  .ultra-plus-ring{
+    position:fixed;
+    width:24px;
+    height:24px;
+    margin:-12px 0 0 -12px;
+    border-radius:50%;
+    border:3px solid #00E5FF;
+    box-shadow:0 0 14px #00E5FF, inset 0 0 8px #FFE600;
+    animation:ultraPlusRing 0.48s cubic-bezier(.16,.84,.44,1) forwards;
+  }
+  .ultra-plus-spark{
+    position:fixed;
+    width:8px;
+    height:8px;
+    margin:-4px 0 0 -4px;
+    border-radius:50%;
+    box-shadow:0 0 8px currentColor;
+    animation:ultraPlusSpark 0.48s cubic-bezier(.15,.85,.35,1) forwards;
+  }
+  .ultra-plus-tag{
+    position:fixed;
+    font-family:var(--font-display);
+    font-size:0.82rem;
+    color:#00E5FF;
+    text-shadow:1.5px 1.5px 0 var(--ink), -1px -1px 0 var(--ink), 0 0 10px rgba(0,229,255,0.9);
+    transform:translate(-50%, -50%);
+    white-space:nowrap;
+    animation:ultraPlusTag 0.58s ease-out forwards;
+  }
+  @keyframes ultraPlusRing{
+    0%{transform:scale(0.4);opacity:1;}
+    100%{transform:scale(3.6);opacity:0;}
+  }
+  @keyframes ultraPlusSpark{
+    0%{transform:translate(0, 0) scale(1.1);opacity:1;}
+    100%{transform:translate(var(--sx, 0px), var(--sy, 0px)) scale(0.2);opacity:0;}
+  }
+  @keyframes ultraPlusTag{
+    0%{transform:translate(-50%, -30%) scale(0.6);opacity:0;}
+    25%{transform:translate(-50%, -110%) scale(1.15);opacity:1;}
+    100%{transform:translate(-50%, -220%) scale(0.95);opacity:0;}
+  }
   .logo{
     font-family:var(--font-display);
     font-size:clamp(1.7rem, 7vw, 2.5rem);
@@ -1730,7 +1782,78 @@
     if (qtyEl) qtyEl.textContent = newQty;
     if (btnMinus) btnMinus.disabled = (newQty === 0);
 
+    if (change > 0 && qtyEl) {
+      triggerUltramanPlusLight(qtyEl);
+    }
+
     updateTotal();
+  }
+
+  function triggerUltramanPlusLight(qtyEl) {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const layer = document.getElementById('ultra-fx-layer');
+    const plusBtn = qtyEl.nextElementSibling || qtyEl;
+    const itemCard = qtyEl.closest('.item');
+
+    // 1. Card Color-Timer glow pulse
+    if (itemCard) {
+      itemCard.classList.remove('ultra-charge');
+      void itemCard.offsetWidth;
+      itemCard.classList.add('ultra-charge');
+    }
+
+    // 2. Floating mascot mini-hop reaction
+    const mascot = document.getElementById('floating-mascot');
+    if (mascot) {
+      mascot.classList.add('pop');
+      setTimeout(() => mascot.classList.remove('pop'), 160);
+    }
+
+    if (!layer || !plusBtn) return;
+    const rect = plusBtn.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+
+    const nodes = [];
+
+    // 3. Expanding Color Timer light ring
+    const ring = document.createElement('div');
+    ring.className = 'ultra-plus-ring';
+    ring.style.left = cx + 'px';
+    ring.style.top = cy + 'px';
+    layer.appendChild(ring);
+    nodes.push(ring);
+
+    // 4. 7 Glowing Spacium light sparks
+    const sparkColors = ['#00E5FF', '#FFE600', '#FFFFFF', '#38BDF8', '#FF3D8A'];
+    for (let i = 0; i < 7; i++) {
+      const sp = document.createElement('div');
+      sp.className = 'ultra-plus-spark';
+      const ang = (Math.PI * 2 * i) / 7 + (Math.random() - 0.5) * 0.4;
+      const dist = 28 + Math.random() * 28;
+      const col = sparkColors[i % sparkColors.length];
+      sp.style.left = cx + 'px';
+      sp.style.top = cy + 'px';
+      sp.style.background = col;
+      sp.style.color = col;
+      sp.style.setProperty('--sx', (Math.cos(ang) * dist).toFixed(0) + 'px');
+      sp.style.setProperty('--sy', (Math.sin(ang) * dist).toFixed(0) + 'px');
+      layer.appendChild(sp);
+      nodes.push(sp);
+    }
+
+    // 5. Floating "+1 ⚡" energy badge
+    const tag = document.createElement('div');
+    tag.className = 'ultra-plus-tag';
+    tag.textContent = '+1 ⚡';
+    tag.style.left = cx + 'px';
+    tag.style.top = (cy - 6) + 'px';
+    layer.appendChild(tag);
+    nodes.push(tag);
+
+    setTimeout(() => {
+      nodes.forEach(n => n.remove());
+    }, 620);
   }
 
   function updateTotal() {
