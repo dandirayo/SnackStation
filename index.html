@@ -990,6 +990,26 @@
     .btn-reset{padding:12px 10px;font-size:0.78rem;}
     .item-thumb-box{width:48px;height:48px;}
   }
+  .sound-toggle-btn{
+    position:fixed;
+    left:12px;
+    bottom:calc(82px + env(safe-area-inset-bottom, 0px));
+    width:42px;
+    height:42px;
+    z-index:95;
+    background:var(--lime);
+    border:3px solid var(--ink);
+    box-shadow:3px 3px 0 var(--ink);
+    font-size:1.1rem;
+    line-height:1;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:0;
+  }
+  .sound-toggle-btn.muted{background:#d8d3c2;}
+  .sound-toggle-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink);}
 </style>
 </head>
 <body>
@@ -1664,6 +1684,9 @@
   <!-- Ultraman Pay Celebration FX Container -->
   <div class="ultra-fx-layer" id="ultra-fx-layer" aria-hidden="true"></div>
 
+  <!-- Sound On/Off Toggle -->
+  <button type="button" class="sound-toggle-btn" id="sound-toggle-btn" onclick="toggleUltraSound()" aria-label="Nyalakan atau matikan suara">🔊</button>
+
   <!-- Toast Notification -->
   <div class="neo-toast" id="toast-msg">✓ TRANSAKSI TERCATAT!</div>
 
@@ -1807,6 +1830,73 @@
     window.scrollTo({ top: Math.max(targetY, 0), behavior: 'smooth' });
   }
 
+  /* ---------- Ultraman Sound Engine (Web Audio, tanpa file mp3) ---------- */
+  let ultraAudioCtx = null;
+  let ultraSoundOn = (localStorage.getItem('ultraSoundOn') !== '0');
+
+  function getAudioCtx() {
+    if (!ultraAudioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ultraAudioCtx = new AC();
+    }
+    if (ultraAudioCtx.state === 'suspended') ultraAudioCtx.resume();
+    return ultraAudioCtx;
+  }
+
+  function playTone(ctx, freq, start, dur, type, vol, endFreq) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const t0 = ctx.currentTime + start;
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+    if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.03);
+  }
+
+  function playUltraSound(kind) {
+    if (!ultraSoundOn) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+
+    if (kind === 'plus') {
+      // "pi-ping!" naik ala energi terisi
+      playTone(ctx, 880, 0, 0.09, 'triangle', 0.16);
+      playTone(ctx, 1320, 0.07, 0.16, 'triangle', 0.18, 1760);
+    } else if (kind === 'minus') {
+      // turun pelan
+      playTone(ctx, 740, 0, 0.1, 'triangle', 0.15, 520);
+      playTone(ctx, 520, 0.08, 0.14, 'triangle', 0.13, 380);
+    } else if (kind === 'pay') {
+      // Color Timer "tinong tinong" 6x lalu kilau naik
+      for (let i = 0; i < 6; i++) {
+        const hi = (i % 2 === 0);
+        playTone(ctx, hi ? 1568 : 1175, i * 0.15, 0.13, 'square', 0.09);
+        playTone(ctx, hi ? 3136 : 2350, i * 0.15, 0.1, 'sine', 0.05);
+      }
+      [784, 1047, 1319, 1568, 2093].forEach((f, i) => {
+        playTone(ctx, f, 0.98 + i * 0.07, 0.22, 'triangle', 0.14);
+      });
+    }
+  }
+
+  function toggleUltraSound() {
+    ultraSoundOn = !ultraSoundOn;
+    localStorage.setItem('ultraSoundOn', ultraSoundOn ? '1' : '0');
+    const btn = document.getElementById('sound-toggle-btn');
+    if (btn) {
+      btn.textContent = ultraSoundOn ? '🔊' : '🔇';
+      btn.classList.toggle('muted', !ultraSoundOn);
+    }
+    if (ultraSoundOn) playUltraSound('plus');
+  }
+
   function updateQty(id, change) {
     if (!cart[id]) return;
     const newQty = cart[id].qty + change;
@@ -1820,6 +1910,9 @@
 
     if (change > 0 && qtyEl) {
       triggerUltramanPlusLight(qtyEl);
+      playUltraSound('plus');
+    } else if (change < 0) {
+      playUltraSound('minus');
     }
 
     updateTotal();
@@ -2069,6 +2162,7 @@
     document.getElementById('payment-modal').classList.add('active');
     if (hasItems) {
       triggerUltramanCelebration();
+      playUltraSound('pay');
     }
   }
 
@@ -2214,6 +2308,15 @@
 
   // Touch listener agar status :active di iOS Safari aktif
   document.addEventListener('touchstart', function() {}, {passive: true});
+
+  // Sinkronkan ikon tombol suara dengan pengaturan tersimpan
+  (function initSoundBtn() {
+    const btn = document.getElementById('sound-toggle-btn');
+    if (btn) {
+      btn.textContent = ultraSoundOn ? '🔊' : '🔇';
+      btn.classList.toggle('muted', !ultraSoundOn);
+    }
+  })();
 </script>
 </body>
 </html>
