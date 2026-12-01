@@ -223,12 +223,12 @@
   .item.ultra-charge{
     position:relative;
     z-index:5;
-    animation:ultraCardCharge 0.42s cubic-bezier(.22, 1.4, .36, 1);
+    animation:ultraCardCharge 0.42s ease-out;
   }
   @keyframes ultraCardCharge{
-    0%{transform:scale(1);box-shadow:5px 5px 0 var(--ink), 0 0 0 0 rgba(0,229,255,0.9);background:#E6FCFF;}
-    40%{transform:scale(1.045);box-shadow:8px 8px 0 #00B4D8, 0 0 18px 4px rgba(0,229,255,0.65);background:#FFFDF6;}
-    100%{transform:scale(1);box-shadow:5px 5px 0 var(--ink), 0 0 0 0 rgba(0,229,255,0);background:var(--paper);}
+    0%{box-shadow:5px 5px 0 var(--ink), 0 0 0 0 rgba(0,229,255,0.9);background:#E6FCFF;}
+    40%{box-shadow:7px 7px 0 #00B4D8, 0 0 18px 4px rgba(0,229,255,0.65);background:#FFFDF6;}
+    100%{box-shadow:6px 6px 0 var(--ink), 0 0 0 0 rgba(0,229,255,0);background:var(--paper);}
   }
   .ultra-plus-ring{
     position:fixed;
@@ -507,14 +507,23 @@
     background:var(--paper);
     border:3px solid var(--ink);
     box-shadow:5px 5px 0 var(--ink);
-    padding:12px 14px;
+    padding:calc(12px + var(--qty-pad, 0px)) 14px;
+    margin-top:var(--qty-gap, 0px);
+    margin-bottom:var(--qty-gap, 0px);
     display:flex;
     justify-content:space-between;
     align-items:center;
     gap:10px;
-    transition:transform .08s ease, box-shadow .08s ease;
+    transform:scale(var(--qty-scale, 1));
+    transform-origin:center center;
+    transition:transform 0.22s cubic-bezier(.22,1.35,.36,1), padding 0.22s ease, margin 0.22s ease, box-shadow 0.22s ease;
   }
-  .item:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink);}
+  .item.has-qty{
+    position:relative;
+    z-index:2;
+    box-shadow:6px 6px 0 var(--ink);
+  }
+  .item:not(.has-qty):active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink);}
   .item-info{flex:1;min-width:0;}
   .item-name{
     font-family:var(--font-mono);
@@ -1960,6 +1969,32 @@
     if (ultraSoundOn) playUltraSound('plus');
   }
 
+  function updateItemBoxSize(qtyEl, qty) {
+    if (!qtyEl) return;
+    const itemCard = qtyEl.closest('.item');
+    if (!itemCard) return;
+
+    if (qty <= 0) {
+      itemCard.classList.remove('has-qty');
+      itemCard.style.removeProperty('--qty-scale');
+      itemCard.style.removeProperty('--qty-pad');
+      itemCard.style.removeProperty('--qty-gap');
+      return;
+    }
+
+    const isMobile = window.innerWidth <= 480;
+    const step = isMobile ? 0.012 : 0.016;
+    const maxScale = isMobile ? 1.085 : 1.16;
+    const scale = Math.min(1 + qty * step, maxScale);
+    const extraPad = Math.min(qty * 1.4, 14);
+    const extraGap = (scale - 1) * 32;
+
+    itemCard.classList.add('has-qty');
+    itemCard.style.setProperty('--qty-scale', scale.toFixed(4));
+    itemCard.style.setProperty('--qty-pad', extraPad.toFixed(1) + 'px');
+    itemCard.style.setProperty('--qty-gap', extraGap.toFixed(1) + 'px');
+  }
+
   function updateQty(id, change) {
     if (!cart[id]) return;
     const newQty = cart[id].qty + change;
@@ -1970,6 +2005,8 @@
     const btnMinus = document.getElementById('btn-minus-' + id);
     if (qtyEl) qtyEl.textContent = newQty;
     if (btnMinus) btnMinus.disabled = (newQty === 0);
+
+    updateItemBoxSize(qtyEl, newQty);
 
     if (change > 0 && qtyEl) {
       triggerUltramanPlusLight(qtyEl);
@@ -2080,7 +2117,10 @@
       cart[key].qty = 0;
       const qtyNum = document.getElementById('qty-' + key);
       const btnMinus = document.getElementById('btn-minus-' + key);
-      if (qtyNum) qtyNum.textContent = '0';
+      if (qtyNum) {
+        qtyNum.textContent = '0';
+        updateItemBoxSize(qtyNum, 0);
+      }
       if (btnMinus) btnMinus.disabled = true;
     }
     updateTotal();
