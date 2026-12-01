@@ -1076,6 +1076,358 @@
   @media (prefers-reduced-motion: reduce){
     .godzilla-walker, .godzilla-sprite{animation:none;}
   }
+
+  /* ---------- Mode Toggle Button ---------- */
+  .site-header{position:relative;}
+  .mode-toggle-btn{
+    position:absolute;
+    top:12px;
+    right:14px;
+    font-family:var(--font-mono);
+    font-weight:700;
+    font-size:0.68rem;
+    letter-spacing:0.6px;
+    padding:6px 10px;
+    background:var(--paper);
+    color:var(--ink);
+    border:2.5px solid var(--ink);
+    box-shadow:3px 3px 0 var(--ink);
+    cursor:pointer;
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    transition:transform .12s ease, box-shadow .12s ease, background .18s ease, color .18s ease;
+    z-index:10;
+  }
+  .mode-toggle-btn:hover{
+    background:var(--ink);
+    color:var(--cream);
+    transform:translate(-1px,-1px);
+    box-shadow:4px 4px 0 var(--ink);
+  }
+  .mode-toggle-btn:active{
+    transform:translate(2px,2px);
+    box-shadow:1px 1px 0 var(--ink);
+  }
+  @media (max-width:520px){
+    .mode-toggle-btn{
+      position:static;
+      margin-bottom:6px;
+      font-size:0.66rem;
+      padding:5px 10px;
+    }
+  }
+
+  /* =========================================================
+     MODE SIMPLE — Minimalis 2 Warna (Putih #FFFFFF & Hitam #111111)
+     Tetap mempertahankan animasi progresif & hover halus
+     ========================================================= */
+  body.simple-mode{
+    background-color:#FAFAFA;
+    background-image:none;
+    color:#111111;
+    transition:background-color 0.25s ease, color 0.25s ease;
+  }
+  /* Sembunyikan elemen ramai */
+  body.simple-mode .header-mascot,
+  body.simple-mode .floating-mascot,
+  body.simple-mode .godzilla-stage,
+  body.simple-mode .marquee{
+    display:none !important;
+  }
+  /* Header & Toolbar */
+  body.simple-mode .site-header{
+    background:#FFFFFF;
+    border-bottom:1px solid #E5E5E5;
+    padding:16px 20px 12px;
+  }
+  body.simple-mode .logo{
+    color:#111111;
+    text-shadow:none;
+    transform:none;
+    letter-spacing:0.5px;
+  }
+  body.simple-mode .tagline{
+    background:transparent;
+    color:#555555;
+    border:none;
+    padding:2px 0 0;
+    margin-top:4px;
+    font-weight:400;
+    letter-spacing:1.5px;
+  }
+  body.simple-mode .mode-toggle-btn{
+    background:#111111;
+    color:#FFFFFF;
+    border:1.5px solid #111111;
+    border-radius:999px;
+    box-shadow:none;
+  }
+  body.simple-mode .mode-toggle-btn:hover{
+    background:#FFFFFF;
+    color:#111111;
+    transform:translateY(-1px);
+    box-shadow:0 4px 10px rgba(0,0,0,0.08);
+  }
+  body.simple-mode .nav-toolbar{
+    background:#FFFFFF;
+    border-bottom:1.5px solid #E5E5E5;
+  }
+  body.simple-mode .tab-btn{
+    background:#FFFFFF;
+    color:#111111;
+    border:1.5px solid #D4D4D4;
+    border-radius:999px;
+    box-shadow:none;
+    transition:background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.16s ease;
+  }
+  body.simple-mode .tab-btn:hover{
+    border-color:#111111;
+    transform:translateY(-1px);
+  }
+  body.simple-mode .tab-btn.active{
+    background:#111111;
+    color:#FFFFFF;
+    border-color:#111111;
+  }
+  body.simple-mode .search-box{
+    background:#FAFAFA;
+    border:1.5px solid #D4D4D4;
+    border-radius:999px;
+    box-shadow:none;
+    transition:border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+  }
+  body.simple-mode .search-box:focus-within{
+    background:#FFFFFF;
+    border-color:#111111;
+    box-shadow:0 0 0 3px rgba(17,17,17,0.08);
+  }
+  body.simple-mode .search-clear-btn{
+    background:#111111;
+    color:#FFFFFF;
+    border:none;
+    border-radius:50%;
+  }
+  /* Kategori & Kartu Snack */
+  body.simple-mode .category-badge{
+    background:transparent !important;
+    color:#111111;
+    border:none;
+    border-bottom:2px solid #111111;
+    box-shadow:none;
+    transform:none !important;
+    padding:4px 2px 6px;
+    margin-bottom:14px;
+    font-size:0.9rem;
+    letter-spacing:1px;
+  }
+  body.simple-mode .item{
+    background:#FFFFFF;
+    border:1.5px solid #E2E2E2;
+    border-radius:12px;
+    box-shadow:0 1px 3px rgba(0,0,0,0.04);
+    transition:transform 0.22s cubic-bezier(.22,1.35,.36,1), padding 0.22s ease, margin 0.22s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  body.simple-mode .item:hover{
+    border-color:#111111;
+    box-shadow:0 8px 20px rgba(0,0,0,0.08);
+    transform:translateY(-2px) scale(var(--qty-scale, 1));
+  }
+  body.simple-mode .item.has-qty{
+    border-color:#111111;
+    box-shadow:0 6px 16px rgba(0,0,0,0.08);
+  }
+  body.simple-mode .item.ultra-charge{
+    animation:none;
+  }
+  body.simple-mode .item-price{
+    color:#111111;
+    opacity:0.72;
+  }
+  body.simple-mode .item-thumb-box{
+    background:#FAFAFA;
+    border:1.5px solid #E5E5E5;
+    border-radius:10px;
+    box-shadow:none;
+    transition:border-color 0.18s ease, transform 0.18s ease;
+  }
+  body.simple-mode .item-thumb-box:hover{
+    border-color:#111111;
+    transform:scale(1.06);
+    box-shadow:0 4px 10px rgba(0,0,0,0.08);
+  }
+  body.simple-mode .item-thumb{
+    transition:transform 0.2s ease;
+  }
+  body.simple-mode .item-thumb-box:hover .item-thumb{
+    transform:scale(1.06);
+  }
+  /* Kontrol Qty */
+  body.simple-mode .qty-control{
+    border:1.5px solid #111111;
+    border-radius:8px;
+    overflow:hidden;
+  }
+  body.simple-mode .btn-qty{
+    background:#FFFFFF;
+    color:#111111;
+    transition:background 0.15s ease, color 0.15s ease;
+  }
+  body.simple-mode .btn-qty:hover:not(:disabled){
+    background:#111111;
+    color:#FFFFFF;
+  }
+  body.simple-mode .btn-qty.plus{
+    background:#111111;
+    color:#FFFFFF;
+  }
+  body.simple-mode .btn-qty.plus:hover{
+    background:#333333;
+  }
+  body.simple-mode .qty-num{
+    background:#FFFFFF;
+    color:#111111;
+    border-left:1.5px solid #111111;
+    border-right:1.5px solid #111111;
+  }
+  /* Footer */
+  body.simple-mode .bottom-bar{
+    background:#FFFFFF;
+    border-top:1.5px solid #E2E2E2;
+    box-shadow:0 -4px 16px rgba(0,0,0,0.05);
+  }
+  body.simple-mode .total-label{color:#666666;}
+  body.simple-mode .total-price{
+    color:#111111;
+    text-shadow:none;
+  }
+  body.simple-mode .btn-reset{
+    background:#FFFFFF;
+    color:#111111;
+    border:1.5px solid #111111;
+    border-radius:10px;
+    box-shadow:none;
+    transition:background 0.18s ease, color 0.18s ease, transform 0.15s ease;
+  }
+  body.simple-mode .btn-reset:hover:not(:disabled){
+    background:#111111;
+    color:#FFFFFF;
+    transform:translateY(-1px);
+  }
+  body.simple-mode .btn-pay{
+    background:#111111;
+    color:#FFFFFF;
+    border:1.5px solid #111111;
+    border-radius:10px;
+    box-shadow:none;
+    transition:background 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
+  }
+  body.simple-mode .btn-pay:hover:not(:disabled){
+    background:#2B2B2B;
+    transform:translateY(-1px);
+    box-shadow:0 6px 14px rgba(0,0,0,0.16);
+  }
+  body.simple-mode .btn-reset:disabled,
+  body.simple-mode .btn-pay:disabled{
+    background:#EAEAEA;
+    color:#999999;
+    border-color:#D4D4D4;
+    transform:none;
+    box-shadow:none;
+  }
+  /* Tombol Suara, Modal, Preview & Toast */
+  body.simple-mode .sound-toggle-btn{
+    background:#FFFFFF;
+    color:#111111;
+    border:1.5px solid #111111;
+    border-radius:50%;
+    box-shadow:0 3px 10px rgba(0,0,0,0.1);
+    transition:transform 0.15s ease, background 0.18s ease;
+  }
+  body.simple-mode .sound-toggle-btn:hover{
+    transform:translateY(-2px);
+  }
+  body.simple-mode .sound-toggle-btn.muted{
+    background:#F0F0F0;
+    border-color:#CCCCCC;
+  }
+  body.simple-mode .modal-card,
+  body.simple-mode .img-preview-card,
+  body.simple-mode .search-empty-state{
+    background:#FFFFFF;
+    border:1.5px solid #111111;
+    border-radius:14px;
+    box-shadow:0 16px 40px rgba(0,0,0,0.16);
+  }
+  body.simple-mode .receipt{
+    background:#FAFAFA;
+    border:1.5px dashed #CCCCCC;
+    border-radius:10px;
+  }
+  body.simple-mode .receipt-title,
+  body.simple-mode .qris-label,
+  body.simple-mode .img-preview-price{
+    background:#111111;
+    color:#FFFFFF;
+    border:none;
+    border-radius:6px;
+  }
+  body.simple-mode .close-modal{
+    background:#111111;
+    color:#FFFFFF;
+    border-radius:50%;
+    border:none;
+  }
+  body.simple-mode .img-preview-frame{
+    border:1.5px solid #E5E5E5;
+    border-radius:10px;
+    box-shadow:none;
+  }
+  body.simple-mode .btn-wa-choice,
+  body.simple-mode .btn-close-alt,
+  body.simple-mode .btn-reset-search{
+    border-radius:10px;
+    border:1.5px solid #111111;
+    box-shadow:none;
+    transition:background 0.18s ease, color 0.18s ease, transform 0.15s ease;
+  }
+  body.simple-mode .btn-wa-regular{
+    background:#111111;
+    color:#FFFFFF;
+  }
+  body.simple-mode .btn-wa-regular:hover{
+    background:#2B2B2B;
+    transform:translateY(-1px);
+  }
+  body.simple-mode .btn-wa-business,
+  body.simple-mode .btn-copy-order,
+  body.simple-mode .btn-close-alt,
+  body.simple-mode .btn-reset-search{
+    background:#FFFFFF;
+    color:#111111;
+  }
+  body.simple-mode .btn-wa-business:hover,
+  body.simple-mode .btn-copy-order:hover,
+  body.simple-mode .btn-close-alt:hover,
+  body.simple-mode .btn-reset-search:hover{
+    background:#111111;
+    color:#FFFFFF;
+    transform:translateY(-1px);
+  }
+  body.simple-mode .divider-or span{
+    background:#FFFFFF;
+    color:#666666;
+  }
+  body.simple-mode .divider-or::before{
+    border-top:1px solid #E0E0E0;
+  }
+  body.simple-mode .neo-toast{
+    background:#111111;
+    color:#FFFFFF;
+    border:none;
+    border-radius:999px;
+    box-shadow:0 8px 20px rgba(0,0,0,0.18);
+  }
 </style>
 </head>
 <body>
@@ -1083,6 +1435,9 @@
   <div class="sticky-top">
     <header class="site-header">
       <div class="header-inner">
+        <button type="button" class="mode-toggle-btn" id="mode-toggle-btn" onclick="toggleSimpleMode()" aria-pressed="false" title="Pindah antara Mode Ultra dan Mode Simple">
+          <span id="mode-toggle-label">MODE SIMPLE</span>
+        </button>
         <div>
           <div class="header-title-row">
             <img class="header-mascot left" src="images/mascots/ultra-6.png" data-idx="6" alt="Chibi Ultraman" onclick="cycleMascot(this)" title="Tap untuk ganti Ultraman!">
@@ -2018,7 +2373,20 @@
     updateTotal();
   }
 
+  let isSimpleMode = false;
+
+  function toggleSimpleMode() {
+    isSimpleMode = !isSimpleMode;
+    document.body.classList.toggle('simple-mode', isSimpleMode);
+    const btn = document.getElementById('mode-toggle-btn');
+    const label = document.getElementById('mode-toggle-label');
+    if (btn) btn.setAttribute('aria-pressed', String(isSimpleMode));
+    if (label) label.textContent = isSimpleMode ? 'MODE ULTRA' : 'MODE SIMPLE';
+    showToast(isSimpleMode ? '✓ MODE SIMPLE AKTIF' : '⚡ MODE ULTRA AKTIF');
+  }
+
   function triggerUltramanPlusLight(qtyEl) {
+    if (isSimpleMode) return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const layer = document.getElementById('ultra-fx-layer');
     const plusBtn = qtyEl.nextElementSibling || qtyEl;
@@ -2270,6 +2638,7 @@
   }
 
   function triggerUltramanCelebration() {
+    if (isSimpleMode) return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const layer = document.getElementById('ultra-fx-layer');
     if (!layer) return;
