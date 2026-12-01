@@ -56,6 +56,65 @@
     align-items:center;
     gap:10px;
   }
+  .header-title-row{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+  }
+  .header-mascot{
+    width:44px;
+    height:52px;
+    object-fit:contain;
+    cursor:pointer;
+    user-select:none;
+    -webkit-user-drag:none;
+    filter:drop-shadow(2px 2px 0 rgba(24,20,16,0.25));
+    animation:mascotBounce 2.2s ease-in-out infinite;
+    flex-shrink:0;
+  }
+  .header-mascot.right{
+    animation:mascotBounceAlt 2.4s ease-in-out infinite;
+    animation-delay:0.4s;
+  }
+  .floating-mascot{
+    position:fixed;
+    right:12px;
+    bottom:calc(82px + env(safe-area-inset-bottom, 0px));
+    width:62px;
+    height:74px;
+    object-fit:contain;
+    z-index:95;
+    cursor:pointer;
+    user-select:none;
+    -webkit-user-drag:none;
+    filter:drop-shadow(3px 3px 0 rgba(24,20,16,0.35));
+    animation:mascotFloat 2.6s ease-in-out infinite;
+    transition:transform 0.15s ease;
+  }
+  .floating-mascot.pop{
+    transform:scale(1.25) rotate(-8deg);
+  }
+  @keyframes mascotBounce{
+    0%, 100%{transform:translateY(0) rotate(-4deg);}
+    50%{transform:translateY(-6px) rotate(4deg);}
+  }
+  @keyframes mascotBounceAlt{
+    0%, 100%{transform:translateY(0) rotate(4deg);}
+    50%{transform:translateY(-6px) rotate(-4deg);}
+  }
+  @keyframes mascotFloat{
+    0%, 100%{transform:translateY(0) rotate(-3deg);}
+    35%{transform:translateY(-9px) rotate(4deg);}
+    65%{transform:translateY(-4px) rotate(-5deg);}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .header-mascot, .header-mascot.right, .floating-mascot{animation:none;}
+  }
+  @media (max-width:400px){
+    .header-mascot{width:34px;height:42px;}
+    .floating-mascot{width:54px;height:64px;right:8px;}
+  }
   .logo{
     font-family:var(--font-display);
     font-size:clamp(1.7rem, 7vw, 2.5rem);
@@ -750,7 +809,11 @@
     <header class="site-header">
       <div class="header-inner">
         <div>
-          <h1 class="logo">NGEMIL ON DUTY</h1><br>
+          <div class="header-title-row">
+            <img class="header-mascot left" src="images/mascots/ultra-6.png" data-idx="6" alt="Chibi Ultraman" onclick="cycleMascot(this)" title="Tap untuk ganti Ultraman!">
+            <h1 class="logo">NGEMIL ON DUTY</h1>
+            <img class="header-mascot right" src="images/mascots/ultra-11.png" data-idx="11" alt="Chibi Ultraman" onclick="cycleMascot(this)" title="Tap untuk ganti Ultraman!">
+          </div>
           <span class="tagline">KANTIN KEJUJURAN · SELF-SERVICE SNACKS</span>
         </div>
       </div>
@@ -1404,6 +1467,9 @@
     </div>
   </div>
 
+  <!-- Floating Animated Chibi Ultraman Mascot -->
+  <img class="floating-mascot" id="floating-mascot" src="images/mascots/ultra-1.png" data-idx="1" alt="Mascot Ultraman" onclick="cycleMascot(this)" title="Tap untuk ganti karakter Ultraman!">
+
   <!-- Toast Notification -->
   <div class="neo-toast" id="toast-msg">✓ TRANSAKSI TERCATAT!</div>
 
@@ -1794,6 +1860,16 @@
       closeImagePreview();
     }
   });
+
+  function cycleMascot(imgEl) {
+    if (!imgEl) return;
+    const totalMascots = 12;
+    let nextIdx = (parseInt(imgEl.getAttribute('data-idx') || '1', 10) % totalMascots) + 1;
+    imgEl.setAttribute('data-idx', String(nextIdx));
+    imgEl.src = `images/mascots/ultra-${nextIdx}.png`;
+    imgEl.classList.add('pop');
+    setTimeout(() => imgEl.classList.remove('pop'), 180);
+  }
 
   // Touch listener agar status :active di iOS Safari aktif
   document.addEventListener('touchstart', function() {}, {passive: true});
