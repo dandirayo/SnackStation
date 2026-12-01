@@ -84,9 +84,9 @@
     gap:8px;
     overflow-x:auto;
     -webkit-overflow-scrolling:touch;
-    padding:12px 16px;
+    padding:10px 16px 8px;
     background:var(--paper);
-    border-bottom:5px solid var(--ink);
+    border-bottom:2px dashed rgba(24,20,16,0.22);
     scrollbar-width:none;
   }
   .category-tabs::-webkit-scrollbar{display:none;}
@@ -96,7 +96,7 @@
     font-weight:700;
     font-size:0.75rem;
     letter-spacing:0.3px;
-    padding:9px 14px;
+    padding:8px 13px;
     border:3px solid var(--ink);
     background:var(--cream);
     color:var(--ink);
@@ -110,6 +110,99 @@
   .tab-btn.tab-pink.active{background:var(--pink);color:var(--ink);}
   .tab-btn.tab-lime.active{background:var(--lime);color:var(--ink);}
   .tab-btn.tab-orange.active{background:var(--orange);color:var(--ink);}
+
+  /* ---------- Search Bar ---------- */
+  .search-bar-wrap{
+    background:var(--paper);
+    padding:8px 16px 11px;
+    border-bottom:5px solid var(--ink);
+  }
+  .search-box{
+    max-width:608px;
+    margin:0 auto;
+    display:flex;
+    align-items:center;
+    background:var(--cream);
+    border:3px solid var(--ink);
+    box-shadow:3px 3px 0 var(--ink);
+    padding:0 10px;
+    gap:8px;
+  }
+  .search-box:focus-within{
+    background:#ffffff;
+    box-shadow:4px 4px 0 var(--blue);
+  }
+  .search-icon{
+    flex-shrink:0;
+    color:var(--ink);
+    display:flex;
+    align-items:center;
+  }
+  .search-input{
+    width:100%;
+    border:none;
+    outline:none;
+    background:transparent;
+    font-family:var(--font-mono);
+    font-size:0.86rem;
+    font-weight:700;
+    color:var(--ink);
+    padding:9px 0;
+  }
+  .search-input::placeholder{
+    color:#7a7467;
+    font-weight:400;
+  }
+  .search-clear-btn{
+    display:none;
+    flex-shrink:0;
+    width:24px;
+    height:24px;
+    border:2px solid var(--ink);
+    background:var(--pink);
+    color:var(--ink);
+    font-family:var(--font-mono);
+    font-weight:700;
+    font-size:0.9rem;
+    line-height:1;
+    cursor:pointer;
+    align-items:center;
+    justify-content:center;
+    padding:0;
+  }
+  .search-clear-btn.visible{display:flex;}
+  .search-empty-state{
+    display:none;
+    text-align:center;
+    background:var(--cream);
+    border:3px solid var(--ink);
+    box-shadow:5px 5px 0 var(--ink);
+    padding:28px 18px;
+    margin:10px 0 30px;
+  }
+  .search-empty-title{
+    font-family:var(--font-display);
+    font-size:1rem;
+    margin-bottom:8px;
+    color:var(--ink);
+  }
+  .search-empty-desc{
+    font-size:0.84rem;
+    color:#555;
+    margin-bottom:14px;
+  }
+  .btn-reset-search{
+    font-family:var(--font-mono);
+    font-weight:700;
+    font-size:0.8rem;
+    background:var(--lime);
+    color:var(--ink);
+    border:3px solid var(--ink);
+    box-shadow:3px 3px 0 var(--ink);
+    padding:8px 16px;
+    cursor:pointer;
+  }
+  .btn-reset-search:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink);}
 
   /* ---------- Marquee ---------- */
   .marquee{
@@ -668,6 +761,15 @@
       <button class="tab-btn tab-lime" onclick="filterCategory('MICIN KRIUK', this)">MICIN KRIUK</button>
       <button class="tab-btn tab-orange" onclick="filterCategory('PENGGANJAL LAPAR', this)">PENGGANJAL LAPAR</button>
     </nav>
+    <div class="search-bar-wrap">
+      <div class="search-box">
+        <span class="search-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        </span>
+        <input type="search" id="search-input" class="search-input" placeholder="Cari jajanan... (misal: oreo, pop mie)" oninput="handleSearch(this.value)" autocomplete="off" aria-label="Cari jajanan">
+        <button type="button" id="search-clear-btn" class="search-clear-btn" onclick="clearSearch()" aria-label="Hapus pencarian">&times;</button>
+      </div>
+    </div>
   </div>
 
   <div class="marquee">
@@ -1233,6 +1335,12 @@
       </div>
     </div>
 
+    <div class="search-empty-state" id="search-empty-state">
+      <div class="search-empty-title">JAJANAN TIDAK DITEMUKAN</div>
+      <div class="search-empty-desc" id="search-empty-desc">Coba kata kunci lain atau tampilkan semua menu.</div>
+      <button type="button" class="btn-reset-search" onclick="clearSearch(true)">TAMPILKAN SEMUA</button>
+    </div>
+
   </main>
 
   <footer class="bottom-bar">
@@ -1359,13 +1467,78 @@
     return "Rp " + new Intl.NumberFormat('id-ID').format(number);
   }
 
-  function filterCategory(categoryName, btnEl) {
+  let currentCategory = 'ALL';
+  let currentSearch = '';
+
+  function applyFilters() {
+    const query = currentSearch.trim().toLowerCase();
     const cats = document.querySelectorAll('.category');
+    let totalVisible = 0;
+
     cats.forEach(div => {
-      div.style.display = (categoryName === 'ALL' || div.getAttribute('data-category') === categoryName) ? '' : 'none';
+      const catName = div.getAttribute('data-category');
+      const catAllowed = (currentCategory === 'ALL' || catName === currentCategory);
+      if (!catAllowed) {
+        div.style.display = 'none';
+        return;
+      }
+
+      const items = div.querySelectorAll('.item');
+      let visibleInCat = 0;
+      items.forEach(item => {
+        const nameText = (item.querySelector('.item-name')?.textContent || '').toLowerCase();
+        const match = !query || nameText.includes(query);
+        item.style.display = match ? '' : 'none';
+        if (match) visibleInCat++;
+      });
+
+      div.style.display = visibleInCat > 0 ? '' : 'none';
+      totalVisible += visibleInCat;
     });
+
+    const emptyEl = document.getElementById('search-empty-state');
+    const emptyDesc = document.getElementById('search-empty-desc');
+    if (emptyEl) {
+      emptyEl.style.display = totalVisible === 0 ? 'block' : 'none';
+      if (emptyDesc && query) {
+        emptyDesc.textContent = `Tidak ada snack dengan kata kunci "${currentSearch.trim()}".`;
+      }
+    }
+  }
+
+  function handleSearch(val) {
+    currentSearch = val || '';
+    const clearBtn = document.getElementById('search-clear-btn');
+    if (clearBtn) {
+      clearBtn.classList.toggle('visible', currentSearch.length > 0);
+    }
+    applyFilters();
+  }
+
+  function clearSearch(resetCategory) {
+    const input = document.getElementById('search-input');
+    if (input) {
+      input.value = '';
+      if (!resetCategory) input.focus();
+    }
+    currentSearch = '';
+    const clearBtn = document.getElementById('search-clear-btn');
+    if (clearBtn) clearBtn.classList.remove('visible');
+
+    if (resetCategory) {
+      currentCategory = 'ALL';
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      const allBtn = document.querySelector('.tab-btn.tab-all');
+      if (allBtn) allBtn.classList.add('active');
+    }
+    applyFilters();
+  }
+
+  function filterCategory(categoryName, btnEl) {
+    currentCategory = categoryName;
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     if (btnEl) btnEl.classList.add('active');
+    applyFilters();
 
     const stickyTop = document.querySelector('.sticky-top');
     const container = document.getElementById('menu-container');
