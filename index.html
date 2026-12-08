@@ -720,6 +720,29 @@
     box-shadow:none;
     cursor:not-allowed;
   }
+  .btn-save{
+    font-family:var(--font-display);
+    background:#FFE600;
+    color:var(--ink);
+    border:3px solid var(--ink);
+    box-shadow:4px 4px 0 var(--ink);
+    padding:11px 14px;
+    font-size:0.85rem;
+    cursor:pointer;
+    white-space:nowrap;
+    transition:transform .08s ease, box-shadow .08s ease, background .15s ease;
+  }
+  .btn-save:active:not(:disabled){transform:translate(4px,4px);box-shadow:0 0 0 var(--ink);}
+  .btn-save.saved{
+    background:#9EF01A;
+  }
+  .btn-save:disabled{
+    background:#d8d3c2;
+    color:#8b8778;
+    border-color:#8b8778;
+    box-shadow:none;
+    cursor:not-allowed;
+  }
   .btn-pay{
     font-family:var(--font-display);
     background:var(--lime);
@@ -989,16 +1012,31 @@
     margin:10px 0;
   }
 
-  button, .tab-btn, .btn-qty, .btn-reset, .btn-pay, .btn-wa-choice, .btn-wa-gugun-single, .close-modal, .btn-close-alt, .btn-qris-quick{
+  button, .tab-btn, .btn-qty, .btn-reset, .btn-save, .btn-pay, .btn-wa-choice, .btn-wa-gugun-single, .close-modal, .btn-close-alt, .btn-qris-quick{
     touch-action:manipulation;
     -webkit-tap-highlight-color:transparent;
   }
 
+  @media (max-width:480px){
+    body{padding-bottom:calc(132px + env(safe-area-inset-bottom, 0px));}
+    .bottom-bar{padding:10px 12px;padding-bottom:calc(10px + env(safe-area-inset-bottom, 0px));}
+    .bottom-bar-inner{flex-wrap:wrap;gap:8px;}
+    .total-block{
+      width:100%;
+      display:flex;
+      align-items:baseline;
+      justify-content:space-between;
+    }
+    .bar-buttons{width:100%;gap:6px;}
+    .btn-reset, .btn-save{padding:10px 10px;font-size:0.76rem;}
+    .btn-pay{flex:1;padding:10px 12px;font-size:0.8rem;}
+    .sound-toggle-btn, .floating-mascot{bottom:calc(108px + env(safe-area-inset-bottom, 0px));}
+  }
   @media (max-width:400px){
     .logo{font-size:1.5rem;}
     .total-price{font-size:1.2rem;}
-    .btn-pay{padding:12px 14px;font-size:0.8rem;}
-    .btn-reset{padding:12px 10px;font-size:0.78rem;}
+    .btn-pay{padding:10px 10px;font-size:0.76rem;}
+    .btn-reset, .btn-save{padding:10px 8px;font-size:0.72rem;}
     .item-thumb-box{width:48px;height:48px;}
   }
   .sound-toggle-btn{
@@ -1301,7 +1339,8 @@
     color:#111111;
     text-shadow:none;
   }
-  body.simple-mode .btn-reset{
+  body.simple-mode .btn-reset,
+  body.simple-mode .btn-save{
     background:#FFFFFF;
     color:#111111;
     border:1.5px solid #111111;
@@ -1309,10 +1348,18 @@
     box-shadow:none;
     transition:background 0.18s ease, color 0.18s ease, transform 0.15s ease;
   }
-  body.simple-mode .btn-reset:hover:not(:disabled){
+  body.simple-mode .btn-reset:hover:not(:disabled),
+  body.simple-mode .btn-save:hover:not(:disabled){
     background:#111111;
     color:#FFFFFF;
     transform:translateY(-1px);
+  }
+  body.simple-mode .btn-save.saved{
+    background:#111111;
+    color:#FFFFFF;
+  }
+  body.simple-mode .btn-save.saved:hover:not(:disabled){
+    background:#333333;
   }
   body.simple-mode .btn-pay{
     background:#111111;
@@ -1328,6 +1375,7 @@
     box-shadow:0 6px 14px rgba(0,0,0,0.16);
   }
   body.simple-mode .btn-reset:disabled,
+  body.simple-mode .btn-save:disabled,
   body.simple-mode .btn-pay:disabled{
     background:#EAEAEA;
     color:#999999;
@@ -2051,6 +2099,7 @@
       </div>
       <div class="bar-buttons">
         <button class="btn-reset" id="btn-reset" disabled onclick="confirmReset()" title="Kosongkan hitungan">↺ RESET</button>
+        <button class="btn-save" id="btn-save" disabled onclick="saveOrder()" title="Simpan pesanan agar tidak hilang saat refresh">SIMPAN</button>
         <button class="btn-pay" id="btn-pay" disabled onclick="showModal()">PESAN / BAYAR</button>
       </div>
     </div>
@@ -2453,6 +2502,99 @@
     }, 620);
   }
 
+  const SAVED_ORDER_KEY = 'snackStationSavedOrder_v1';
+
+  function getSavedOrderMap() {
+    try {
+      const raw = localStorage.getItem(SAVED_ORDER_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed.items !== 'object' || parsed.items === null) return null;
+      return parsed.items;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function hasSavedOrder() {
+    const items = getSavedOrderMap();
+    if (!items) return false;
+    return Object.keys(items).some(k => items[k] > 0 && cart[k]);
+  }
+
+  function matchesSavedOrder() {
+    const saved = getSavedOrderMap();
+    if (!saved) return false;
+    let savedTotalQty = 0;
+    for (const key in cart) {
+      const savedQty = Number(saved[key]) || 0;
+      savedTotalQty += savedQty;
+      if (cart[key].qty !== savedQty) return false;
+    }
+    return savedTotalQty > 0;
+  }
+
+  function saveOrder() {
+    const items = {};
+    let totalItems = 0;
+    for (const key in cart) {
+      if (cart[key].qty > 0) {
+        items[key] = cart[key].qty;
+        totalItems += cart[key].qty;
+      }
+    }
+
+    if (totalItems === 0) {
+      clearSavedOrder();
+      updateTotal();
+      showToast('✓ SIMPANAN PESANAN DIHAPUS');
+      return;
+    }
+
+    try {
+      localStorage.setItem(SAVED_ORDER_KEY, JSON.stringify({
+        items: items,
+        savedAt: Date.now()
+      }));
+      updateTotal();
+      playUltraSound('plus');
+      showToast('✓ PESANAN DISIMPAN! AMAN DI-REFRESH');
+    } catch (e) {
+      showToast('! GAGAL MENYIMPAN PESANAN');
+    }
+  }
+
+  function clearSavedOrder() {
+    try {
+      localStorage.removeItem(SAVED_ORDER_KEY);
+    } catch (e) {}
+  }
+
+  function loadSavedOrder() {
+    const savedItems = getSavedOrderMap();
+    if (!savedItems) return;
+
+    let restoredCount = 0;
+    for (const key in savedItems) {
+      const qty = parseInt(savedItems[key], 10);
+      if (cart[key] && qty > 0) {
+        cart[key].qty = qty;
+        const qtyEl = document.getElementById('qty-' + key);
+        const btnMinus = document.getElementById('btn-minus-' + key);
+        if (qtyEl) {
+          qtyEl.textContent = qty;
+          updateItemBoxSize(qtyEl, qty);
+        }
+        if (btnMinus) btnMinus.disabled = false;
+        restoredCount += qty;
+      }
+    }
+
+    if (restoredCount > 0) {
+      updateTotal();
+    }
+  }
+
   function updateTotal() {
     let total = 0;
     let totalItems = 0;
@@ -2464,14 +2606,23 @@
     const totalPriceEl = document.getElementById('total-price');
     if (totalPriceEl) totalPriceEl.textContent = formatRupiah(total);
 
+    const savedExists = hasSavedOrder();
+    const isMatchedSaved = (totalItems > 0) && matchesSavedOrder();
+
     const btnPay = document.getElementById('btn-pay');
     const btnReset = document.getElementById('btn-reset');
+    const btnSave = document.getElementById('btn-save');
     if (btnPay) {
       btnPay.disabled = (totalItems === 0);
       btnPay.textContent = totalItems > 0 ? `PESAN / BAYAR (${totalItems})` : 'PESAN / BAYAR';
     }
     if (btnReset) {
-      btnReset.disabled = (totalItems === 0);
+      btnReset.disabled = (totalItems === 0 && !savedExists);
+    }
+    if (btnSave) {
+      btnSave.disabled = (totalItems === 0 && !savedExists);
+      btnSave.classList.toggle('saved', isMatchedSaved);
+      btnSave.textContent = isMatchedSaved ? '✓ TERSIMPAN' : 'SIMPAN';
     }
   }
 
@@ -2481,6 +2632,7 @@
   }
 
   function resetCart() {
+    clearSavedOrder();
     for (const key in cart) {
       cart[key].qty = 0;
       const qtyNum = document.getElementById('qty-' + key);
@@ -2781,13 +2933,14 @@
   // Touch listener agar status :active di iOS Safari aktif
   document.addEventListener('touchstart', function() {}, {passive: true});
 
-  // Sinkronkan ikon tombol suara dengan pengaturan tersimpan
-  (function initSoundBtn() {
+  // Sinkronkan ikon tombol suara dengan pengaturan tersimpan & muat pesanan tersimpan
+  (function initAppState() {
     const btn = document.getElementById('sound-toggle-btn');
     if (btn) {
       btn.textContent = ultraSoundOn ? '🔊' : '🔇';
       btn.classList.toggle('muted', !ultraSoundOn);
     }
+    loadSavedOrder();
   })();
 </script>
 </body>
